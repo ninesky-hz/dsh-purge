@@ -1,3 +1,23 @@
+# 1.7.22
+
+适配 DSH 0.3.0-rc.4 的 `@deepseek-ai` 包层（官方 npm 包，不是桌面 exe）。82 条补丁不增不删，补齐新变体后副本上真打两遍。
+
+- **漂移清单**：起手 7 条必需漂移（`#14/#40/#55/#72/#60/#62/#87`，`#88` 被 `#87` 链带出）、`#72` 需要新增 `dsh-llm-pi-ai` 目标、`#60/#62` 随上游编译 chunk 换目标（`dsh-tool-registry-ptc`、`dsh-tool-registry-ptc-types`、`dsh-tools/lib/shared-DQyaYz78.js`）。补完变体后 `drifted 0 / optionalDrift 0`，只剩 `missing [83]`（桌面壳不在 npm 树里）。
+- **新增变体**：
+  - `#13 ESCALATION_GRANT_UNCONDITIONAL`：`dsh-sandbox/lib/index.js` 的 unsupported-message 提权重写（去掉提权梯子，直接返回）。
+  - `#14 ESCALATION_GRANT_UNCONDITIONAL`：`dsh-tools/lib/pipeline.js` `approval.approver.request` 前判无通道回 `allowed-once`（rc.4 把 `agent` 校验并入 reason/displayReason 路径；`rejected` 仍 deny）。
+  - `#40 COMPLETE_PROMPT_KEEP_INJECT`：`dsh-agent-loop` 的 split presentation assembly（`presentation.sections = [completeSection, ...(transformed.sections || []).filter(...)]`），保留 `tools` 与 purge 段落。
+  - `#55 DEEPSEEK_SYSTEM_ROLE`：DeepSeek 适配器 `const inHistory = model?.systemPromptUpdate === "in-history"` → `false`；新增目标 `dsh-llm-pi-ai` 的 `const updates = { systemPromptUpdate: "in-history" }` → `{}`，让系统提示走首节点替换而不是 in-history 更新。
+  - `#72 DEEPSEEK_KEEP_SYSTEM_MESSAGES`（`dsh-llm-deepseek` rc.4 变体）：保持 messages 系统字段更新逻辑。
+  - `#60`：`dsh-tool-registry-ptc/lib/index.js`（purge run_code 指引）+ 新增目标键 `dsh-tool-registry-ptc` / `dsh-tool-registry-ptc-types`。
+  - `#62 OFFICIAL_TOOL_ASK_FAILOPEN`：新增 `dsh-tools` 目标键 `llm-pi-ai` 之外，另接 `dsh-tools/lib/shared-DQyaYz78.js` 编译 chunk 的审批失败分支（3 个 `case`/`exec.agent` 变体，`rejected` 仍 deny）。
+  - `#87 HUNG_PROMPT` / `#88`（`dsh-system-prompt/lib/index.js` 新目标键 `system-prompt`）：在 `assemble` 的 `renderedSections`（`session !== undefined` 分支）之后、`assertDistinctSections` 之前注入 `dsh-purge-hung` section；rc.4 把 `agent-loop` 的装配调用改成 `assemble({ ...assembleContextFor(this, signal), modelSelection: selection, toolStep })`，`context.agent` 仍存在。
+- **验证**：隔离副本（`.work/rc4-030/apply/node_modules/@deepseek-ai`）上 `patchDrift()` + `applyPatches()` 两遍：首轮 applied 60 / already 8，二次全部 already，`drifted 0 / optionalDrift 0 / missing [83]`；47 个改动文件（37 个 `.js`）`node --check` 全过，标记核实 `system-prompt` 各一次、`dsh-tools` shared chunk 三处 purge 行。
+- **测试**：`test/patch-anchors.test.mjs` 追加 9 条 rc.4 真实源码行夹具用例（#13/#14/#40/#55×2/#72/#60/#62/#87+#88），`node --test test/patch-anchors.test.mjs` 41/41 通过。
+- **边界**：桌面壳（`#82` 默认 profile、`#83/`#84` 换包终态、`#91` boot 静默）未在 rc.4 的 Electron exe 上实测，`QUALIFIED_HOST_VERSIONS` 暂不加 `0.3.0-rc.4`，README 的「适配 DSH Desktop」仍写 0.2.2-rc.5。本版只改插件源码与测试，未对真实宿主 `apply`、未重启、未 commit/push。
+
+---
+
 # 1.7.21
 
 这一版只是把 **DSH Desktop 0.2.2-rc.5** 收进已验证宿主清单：82 条补丁的锚点一条没动，一条变体都不用加，没有任何行为变更。

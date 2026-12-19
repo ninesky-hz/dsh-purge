@@ -6,9 +6,11 @@
 
 给 DeepSeek Harness 的自托管控件（俗称「破甲」插件）· 82 条宿主补丁 · 26 层状态自检 · 左侧栏整页设置
 
-[![Release](https://img.shields.io/badge/release-1.7.21-blue)](https://gitee.com/n-sky/dsh-purge/releases)
+[![Release](https://img.shields.io/badge/release-1.7.22-blue)](https://gitee.com/n-sky/dsh-purge/releases)
 
-当前版本 **1.7.21** · 适配 **DSH Desktop 0.2.2-rc.5**（0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.1-rc.5 同样通过） · [English](docs/README.en.md)
+当前版本 **1.7.22** · 适配 **DSH Desktop 0.2.2-rc.5**（0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.1-rc.5 同样通过） · [English](docs/README.en.md)
+
+1.7.22 适配 DSH 0.3.0-rc.4 的 `@deepseek-ai` 包层：在官方 npm 包（不是桌面 exe）上逐条核对 82 条补丁，并补了 9 条新变体（`#13` 沙箱提权梯子、`#14` 无通道放行、`#40` 保留 purge 段落、`#55` 去掉 in-history 系统提示更新、`#72` 保活 messages 里的 system 字段、`#60/#62` 审批入口搬进 `dsh-tool-registry-ptc` 与 `dsh-tools` 编译 chunk、`#87/#88` 把悬挂提示注入 `dsh-system-prompt` 的 `renderedSections`），没有新增或删除补丁。补丁副本上跑了两遍：首轮 60 applied / 8 already、二次全 `already`，`drifted 0 / optionalDrift 0`，全部改动 JS 通过 `node --check`。**桌面壳层（#82/#83/#84/#91）未在 rc.4 实测**，所以 `0.3.0-rc.4` 暂不加入已验宿主白名单，README 的「适配 DSH Desktop」仍写 0.2.2-rc.5。装完仍要「应用」+ 完整退出重开。[发行说明](docs/releases/1.7.22.md)
 
 1.7.21 适配 DSH Desktop 0.2.2-rc.5（nightly）：GitHub 上那个 tag 只带源码包，二进制在官方更新源（`deepseek-harness-0.2.2-rc.5-win-x64.exe`），所以判定走官方安装包 → `app.asar` → 解包 → 真打两遍。82 条锚点**一条没漂**（`drifted 0 / optionalDrift 0 / missing 0`），可应用 72 条落地、二次应用全 `already`、53 个改动 JS `node --check` 全绿。与 rc.2 相比目标文件只变了 6 个，且改动全落在锚点之外：`dsh-llm-deepseek` 新增 `CONTENT_REFUSED` 拒答停止原因、`dsh-tool-web` 的 `runSearchQueries` 多一个 `llmProvider` 参数、`dsh-repeat-tool-reminder` 跟着多一个错误码、`dsh-base` 两个配置与 `dsh-client-ui-conversation` 前端 bundle —— 因此不需要任何新变体。`0.2.2-rc.5` 已进白名单，并新增一条守卫用例：白名单里每个版本都必须在 AGENTS.md §9 露面、且真的被判成 `qualified`。装完仍要「应用」+ 完整退出重开。[发行说明](docs/releases/1.7.21.md)
 
@@ -164,7 +166,7 @@ powershell -ExecutionPolicy Bypass -File $env:TEMP\purge-install.ps1
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-community` 1.7.21 |
+| 插件 | `dsh-purge-community` 1.7.22 |
 | 已验证宿主 | DSH Desktop 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 其它宿主 | 允许安装，自检会标「未验证」；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可） |

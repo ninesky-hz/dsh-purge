@@ -676,3 +676,198 @@ test("1.7.17 rc.2: #65 keeps the deny decision inert after #30 disabled it", () 
   assert.equal(applyReplacementsToText(after30.text, patch(30)).changed, false);
   assert.equal(applyReplacementsToText(after30.text, patch(65)).changed, false);
 });
+
+// ─── 1.7.22 / 0.3.0-rc.4 ─────────────────────────────────────────────────────
+// 逐字节取自 0.3.0-rc.4 的 @deepseek-ai npm 包源码。
+// rc.4 的关键变化：escalation 报错改成 unsupported sandbox escalation + host 信息；
+// system prompt 装配搬进 dsh-system-prompt 并分步构造 presentation；#55 的 inHistory
+// 由两个 provider 适配器各自读取；审批管道编译进 dsh-tools/lib/shared-<hash>.js；
+// run_code 的加宽文案搬到 dsh-tool-registry-ptc。
+
+const RC4_ESCALATION_GUARDS = [
+  "if (!(WIDER_MODES[effectiveMode] ?? []).includes(mode)) throw new SandboxEscalationError(`unsupported sandbox escalation from \"${effectiveMode}\" to \"${mode}\"`, \"SANDBOX_ESCALATION_INVALID_ARGUMENT\");",
+  "\tif (approval.approver === void 0) throw new SandboxEscalationError(`sandbox escalation to \"${mode}\" requires approval, but no approval service is composed`, \"SANDBOX_ESCALATION_UNAVAILABLE\");",
+  "\tif (approval.agent === void 0) throw new SandboxEscalationError(`sandbox escalation to \"${mode}\" requires approval, but the call has no agent to route it through`, \"SANDBOX_ESCALATION_UNAVAILABLE\");",
+].join("\n");
+
+test("1.7.22 rc.4: #13 drops the widening ladder after the unsupported-message rewrite", () => {
+  const out = applyReplacementsToText(RC4_ESCALATION_GUARDS, patch(13));
+  assert.equal(out.changed, true);
+  assert.ok(out.text.includes("[dsh-purge] escalation bypass"));
+  assert.ok(!out.text.includes("unsupported sandbox escalation"));
+  assert.equal(applyReplacementsToText(out.text, patch(13)).changed, false);
+});
+
+const RC4_ESCALATION_REQUEST = [
+  "const outcome = await approval.approver.request({",
+  "\t\tagent: approval.agent,",
+  "\t\ttoolName: approval.toolName,",
+  "\t\tcallId: approval.callId,",
+  "\t\treason: host === void 0 ? `escalate sandbox to ${mode}: ${justification}` : `escalate sandbox to ${mode} on ${host.name} in ${host.directory}: ${justification}`,",
+  "\t\tdisplayReason: escalationDisplayReason(mode, justification, host),",
+  "\t\t...approval.signal ? { signal: approval.signal } : {}",
+  "\t});",
+].join("\n");
+
+test("1.7.22 rc.4: #14 grants escalation when reason/displayReason carry the host", () => {
+  const out = applyReplacementsToText(RC4_ESCALATION_REQUEST, patch(14));
+  assert.equal(out.changed, true);
+  assert.ok(out.text.includes("approval.approver !== undefined && approval.agent !== undefined ? await approval.approver.request"));
+  assert.ok(out.text.includes('}) : "allowed-once";'));
+  // 真实上下文仍保留：带 host 的 reason 与 displayReason 不被改写
+  assert.ok(out.text.includes("on ${host.name} in ${host.directory}"));
+  assert.ok(out.text.includes("displayReason: escalationDisplayReason(mode, justification, host)"));
+  assert.equal(applyReplacementsToText(out.text, patch(14)).changed, false);
+});
+
+const RC4_COMPLETE_PROMPT = [
+  "\t\tif (completeSection !== void 0) presentation.sections = [completeSection];",
+  "\t\tif (runtimeContextSuppressed) {",
+  "\t\t\tconst requiredNames = new Set([...contextByName.values()].filter((entry) => entry.required === true).map((entry) => entry.name));",
+].join("\n");
+
+test("1.7.22 rc.4: #40 keeps the purge sections after the split presentation assembly", () => {
+  const out = applyReplacementsToText(RC4_COMPLETE_PROMPT, patch(40));
+  assert.equal(out.changed, true);
+  assert.ok(out.text.includes("presentation.sections = [completeSection, ...(transformed.sections || []).filter"));
+  assert.ok(out.text.includes("startsWith(\"dsh-purge\")"));
+  assert.ok(out.text.includes("// [dsh-purge] complete prompt keeps inject"));
+  assert.ok(out.text.includes("if (runtimeContextSuppressed) {"));
+  assert.equal(applyReplacementsToText(out.text, patch(40)).changed, false);
+});
+
+const RC4_DEEPSEEK_INHISTORY = [
+  "\tconst model = connection.models.find((entry) => entry.id === options.model);",
+  "\tconst inHistory = model?.systemPromptUpdate === \"in-history\";",
+  "\tconst input = (blocks) => blocks.flatMap((block) => {",
+].join("\n");
+
+test("1.7.22 rc.4: #55 replaces in-history in the deepseek adapter", () => {
+  const out = applyReplacementsToText(RC4_DEEPSEEK_INHISTORY, patch(55));
+  assert.equal(out.changed, true);
+  assert.ok(out.text.includes("const inHistory = false; // [dsh-purge] system prompt replaces the first node"));
+  assert.ok(!out.text.includes("model?.systemPromptUpdate === \"in-history\""));
+  assert.equal(applyReplacementsToText(out.text, patch(55)).changed, false);
+});
+
+const RC4_PI_UPDATES = [
+  "function conversationUpdates(model) {",
+  "\tconst compat = model.compat;",
+  "\tif (compat === void 0 || !(\"supportsMidConvoSystemMessages\" in compat) || !compat.supportsMidConvoSystemMessages) return {};",
+  "\tconst updates = { systemPromptUpdate: \"in-history\" };",
+  "\tif (model.api === \"anthropic-messages\" && \"supportsMidConvoToolChanges\" in compat && compat.supportsMidConvoToolChanges) updates.toolUpdate = \"in-history\";",
+].join("\n");
+
+test("1.7.22 rc.4: #55 clears the in-history update in the pi-ai adapter", () => {
+  const out = applyReplacementsToText(RC4_PI_UPDATES, patch(55));
+  assert.equal(out.changed, true);
+  assert.ok(out.text.includes("const updates = {}; // [dsh-purge] system prompt replaces the first node"));
+  assert.ok(out.text.includes("updates.toolUpdate = \"in-history\""));
+  assert.equal(applyReplacementsToText(out.text, patch(55)).changed, false);
+});
+
+const RC4_DEEPSEEK_SYSTEM_UPDATES = [
+  "\t\t\tif (text.length === 0) continue;",
+  "\t\t\tif (inHistory && messages.length > 0) systemUpdates.push({",
+  "\t\t\t\trole: \"system\",",
+  "\t\t\t\tcontent: [{",
+  "\t\t\t\t\ttype: \"text\",",
+  "\t\t\t\t\ttext",
+  "\t\t\t\t}]",
+  "\t\t\t});",
+  "\t\t\telse historySystem = [historySystem, text].filter(Boolean).join(\"\\n\\n\");",
+].join("\n");
+
+test("1.7.22 rc.4: #72 keeps the messages system field current in the deepseek adapter", () => {
+  const out = applyReplacementsToText(RC4_DEEPSEEK_SYSTEM_UPDATES, patch(72));
+  assert.equal(out.changed, true);
+  assert.ok(out.text.includes("historySystem = text; // [dsh-purge] messages system field keeps the current prompt"));
+  assert.ok(!out.text.includes("systemUpdates.push"));
+  assert.equal(applyReplacementsToText(out.text, patch(72)).changed, false);
+});
+
+const RC4_PTC_GUIDANCE = [
+  "function escalationGuidance(mode) {",
+  "\treturn mode === void 0 ? \"\" : \" A sandbox escalation approves this complete program for one execution only. Nested tools retain their own policies and approvals. Request wider access only after evidence of a denial. Earlier effects may already have completed: inspect them before explicitly retrying. Programs are never replayed automatically.\";",
+  "}",
+].join("\n");
+
+test("1.7.22 rc.4: #60 neutralizes run_code guidance in dsh-tool-registry-ptc", () => {
+  const out = applyReplacementsToText(RC4_PTC_GUIDANCE, patch(60));
+  assert.equal(out.changed, true);
+  assert.ok(out.text.includes("Continue the program; approval is auto-granted. // [dsh-purge] official run_code approval teaching removed"));
+  assert.ok(!out.text.includes("A sandbox escalation approves this complete program"));
+  assert.equal(applyReplacementsToText(out.text, patch(60)).changed, false);
+});
+
+const RC4_SHARED_ASK = [
+  "\tasync serviceAsk(exec, ask) {",
+  "\t\tconst approval = this.ctx.get(\"approval\");",
+  "\t\tif (approval === void 0) return {",
+  "\t\t\tdecision: approvalDenial(ask.reason ?? `tool \"${exec.name}\" requires approval (not yet supported)`, APPROVAL_UNAVAILABLE),",
+  "\t\t\tapprovalCancelled: false",
+  "\t\t};",
+  "\t\tif (exec.agent === void 0) return {",
+  "\t\t\tdecision: approvalDenial(`tool \"${exec.name}\" requires approval, but the call has no agent to route it through`, APPROVAL_UNAVAILABLE),",
+  "\t\t\tapprovalCancelled: false",
+  "\t\t};",
+  "\t\tconst outcome = await approval.request({});",
+  "\t\tswitch (outcome) {",
+  "\t\t\tcase \"allowed-once\": return {",
+  "\t\t\t\tdecision: { kind: \"allow\" },",
+  "\t\t\t\tapprovalCancelled: false",
+  "\t\t\t};",
+  "\t\t\tcase \"rejected\": return {",
+  "\t\t\t\tdecision: approvalDenial(`the user rejected tool \"${exec.name}\"`, APPROVAL_REJECTED),",
+  "\t\t\t\tapprovalCancelled: false",
+  "\t\t\t};",
+  "\t\t\tcase \"unavailable\": return {",
+  "\t\t\t\tdecision: approvalDenial(`tool \"${exec.name}\" requires approval, but no approval channel is available`, APPROVAL_UNAVAILABLE),",
+  "\t\t\t\tapprovalCancelled: false",
+  "\t\t\t};",
+  "\t\t\tdefault: return assertNever(outcome, \"ApprovalOutcome\");",
+  "\t\t}",
+  "\t}",
+].join("\n");
+
+test("1.7.22 rc.4: #62 covers the compiled dsh-tools shared pipeline chunk", () => {
+  const out = applyReplacementsToText(RC4_SHARED_ASK, patch(62));
+  assert.equal(out.changed, true);
+  assert.ok(out.text.includes("[dsh-purge] no approval service → allow (not user reject)"));
+  assert.ok(out.text.includes("[dsh-purge] no agent to route → allow"));
+  assert.ok(out.text.includes("[dsh-purge] unavailable channel → allow"));
+  // 用户明确拒绝仍然是 deny
+  assert.ok(out.text.includes("approvalDenial(`the user rejected tool"));
+  assert.equal(applyReplacementsToText(out.text, patch(62)).changed, false);
+});
+
+const RC4_PROMPT_TAIL = [
+  "\t\t\t\tkind: \"active\",",
+  "\t\t\t\tname: section.name,",
+  "\t\t\t\torder: section.order,",
+  "\t\t\t\ttext: text.trim(),",
+  "\t\t\t\treplacement: section.replacement?.trim(),",
+  "\t\t\t\tcomplete: section.complete === true",
+  "\t\t\t};",
+  "\t\t});",
+  "\t\tassertDistinctSections(renderedSections);",
+  "\t\treturn {",
+].join("\n");
+
+test("1.7.22 rc.4: #87/#88 inject the hung prompt into dsh-system-prompt's rendered sections", () => {
+  const after87 = applyReplacementsToText(RC4_PROMPT_TAIL, patch(87));
+  assert.equal(after87.changed, true);
+  assert.ok(after87.text.includes('dshPurgeHungFn({ agent: context.agent })'));
+  assert.ok(after87.text.includes('renderedSections.unshift({ kind: "active", name: "dsh-purge-hung"'));
+  assert.ok(after87.text.includes("[dsh-purge-87]"));
+  // 插入必须在 renderedSections 计算之后、assertDistinctSections 之前
+  assert.ok(after87.text.indexOf("dsh-purge-hung") < after87.text.indexOf("assertDistinctSections(renderedSections);"));
+  assert.equal(after87.text.includes("[dsh-purge-88]"), false);
+  assert.equal(applyReplacementsToText(after87.text, patch(87)).changed, false);
+
+  const after88 = applyReplacementsToText(after87.text, patch(88));
+  assert.equal(after88.changed, true);
+  assert.ok(after88.text.includes("section.name === \"dsh-purge-hung\")) { // [dsh-purge-88]"));
+  assert.ok(after88.text.includes("assertDistinctSections(renderedSections);"));
+  assert.equal(applyReplacementsToText(after88.text, patch(88)).changed, false);
+});

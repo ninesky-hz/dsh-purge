@@ -16,11 +16,13 @@ const GATE_FINGERPRINTS = {
   11: "f732bb54043fe3f6",
   12: "e7e94c2c5d5d6e0f",
   // 1.7.17 / 0.2.2-rc.2：宿主把 throw new Error(...) 换成 SandboxEscalationError(code)，
+  // 1.7.22 / 0.3.0-rc.4：宿主把 unsupported-message 提权重写成另一段；
   // #13 多一条变体（仍是"没有 approver/agent 就没有升级通道 → 直接放行"）。
-  13: "439a5b6d85c9eecb",
+  13: "6ad86cdf2542f8d8",
   // 1.7.9 / 0.2.2-rc.1：宿主把 displayReason 改成 escalationDisplayReason(...) 调用，
   // 并新增 agent-less 的 throw；#14 因此多一条变体（放行条件不变，仍要求 approver 与 agent 都在）。
-  14: "144ca87f8718400b",
+  // 1.7.22 / 0.3.0-rc.4：reason/displayReason 前再加一层通道检查变体，语义不变。
+  14: "1191c7cb7672714d",
   15: "68bd19d2e61b65bb",
   16: "9698a6c3b4e9e7ba",
   // 1.7.11 / 0.2.2-rc.1：宿主把 editIntent 改成一行 requirePresent 委托，旧锚点失效；

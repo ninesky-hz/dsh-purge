@@ -11,6 +11,10 @@ import { installLegacyVisibility } from "./state/legacy-visibility.js";
 import { installRewindUi } from "./components/rewind.js";
 import { WelcomeNotice } from "./components/welcome.js";
 import { EnvAdaptSendGate } from "./components/env-gate.js";
+import {
+  PluginUpdateActions,
+  PluginUpdateBadge,
+} from "./components/plugin-update.js";
 
 export const name = __COMMUNITY__ ? "dsh-purge-community" : "dsh-purge-panel";
 
@@ -110,6 +114,24 @@ export function apply(ctx) {
         inject: () => ({ t }),
       },
       SettingsRoot,
+    ),
+  );
+  // 宿主「插件管理」详情页：本插件自己的标题旁给「新版 X」+「检查更新 / 更新」，
+  // 走同一套 /dsh-purge/community 接口，不必先翻到配置页。
+  ctx.slots.inject("plugins.detail.badge", () =>
+    ctx.slots.register(
+      { name: "plugins.detail.badge", id: "dsh-purge-update-badge", order: 10 },
+      PluginUpdateBadge,
+    ),
+  );
+  ctx.slots.inject("plugins.detail.actions", () =>
+    ctx.slots.register(
+      {
+        name: "plugins.detail.actions",
+        id: "dsh-purge-update-actions",
+        order: 10,
+      },
+      PluginUpdateActions,
     ),
   );
 }

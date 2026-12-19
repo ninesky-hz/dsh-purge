@@ -9,7 +9,9 @@ Thumbs.db
 # 只给本机 Cursor 技能看，不进仓库
 docs/agents/
 
-# 本地草稿，不进仓库
+# 本地草稿与兼容性验证用的临时宿主包，不进仓库
+.tmp/
+.tmp-*
 scripts/tmp-*.mjs
 scripts/test-*.mjs
 probe-*.mjs

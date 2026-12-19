@@ -1,7 +1,7 @@
 # AGENTS.md — 给 AI agent 的 Purge 使用说明书
 
 > 这份文件是写给**在 DSH 里干活的 agent** 的，不是营销文档。
-> 当前版本：**1.7.21** · 适配 DSH Desktop **0.2.2-rc.5**（0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 与 0.2.1-rc.5 同样通过）
+> 当前版本：**1.7.22** · 适配 DSH Desktop **0.2.2-rc.5**（0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 与 0.2.1-rc.5 同样通过）
 > 版本号由 `npm run check:docs` 与 `package.json` 校验，发版必须同步。
 
 ---
@@ -132,7 +132,7 @@ purge-community probe new
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-community` 1.7.21 |
+| 插件 | `dsh-purge-community` 1.7.22 |
 | 已验证宿主 | DSH Desktop 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 其它宿主 | 允许应用，但 `selfcheck` 会标"未验证"；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可） |
@@ -584,3 +584,20 @@ Windows Electron 的递归删除可能进入 Junction。清理使用 `removeTree
 - **#26 钩子不变**：`dsh-llm` 仍是 `ctx.waterfall(\`llm/stream\`, options, () => this.adapterStream(options, prepared))`，与 `lib/index.js` 的 `ctx.on("llm/stream", (options, next) => …)` 对得上，`lib/refusal-retry.js` 不需要改。注意 rc.5 官方自己新增了 `CONTENT_REFUSED` 停止原因，插件那层仍是可选的第二道。
 - **白名单与守卫**：`QUALIFIED_HOST_VERSIONS` 增加 `0.2.2-rc.5`；`test/community.test.mjs` 新增 rc.5 用例，并新增 `every qualified host is documented in AGENTS.md and resolves as qualified` —— 白名单每个版本都要在本节 §9 的「已验证宿主」行露面、且真的判成 `qualified`。加新宿主时，这条守卫会替你把「忘了写文档」变成红灯。
 - 仍需「应用」+ 完整退出重开：补丁写盘不代表进程已加载；从 rc.3 升到 rc.5 后旧补丁全部失效，必须先重新应用。
+
+## 1.7.22：适配 DSH 0.3.0-rc.4 的 `@deepseek-ai` 包层
+
+- **范围**：只在官方 npm 包（`.work/rc4-030/node_modules/@deepseek-ai`）上核对与实测，**不是**桌面 exe；桌面壳层（`#82`/`#83`/`#84`/`#91`）在 rc.4 未实测，`QUALIFIED_HOST_VERSIONS` 不加 `0.3.0-rc.4`，README 的「适配 DSH Desktop」仍写 0.2.2-rc.5。
+- **起手漂移**：必需 7 条 `#14/#40/#55/#72/#60/#62/#87`（`#88` 被 `#87` 链带出）；`#72` 新增目标 `dsh-llm-pi-ai`；`#60/#62` 随上游编译 chunk 新增目标键 `dsh-tool-registry-ptc`、`dsh-tool-registry-ptc-types`、`dsh-tool-registry-ptc`、`dsh-tools-shared`（`dsh-tools/lib/shared-DQyaYz78.js`）。
+- **新增变体**（`lib/core.js`，不增删补丁）：
+  - `#13`：`dsh-sandbox/lib/index.js` 的 unsupported-message 提权重写（去掉提权梯子）。
+  - `#14`：`dsh-tools/lib/pipeline.js` `approval.approver.request` 前判无通道回 `allowed-once`（rc.4 把 `agent` 校验并入 reason/displayReason 路径；`rejected` 仍 deny）。
+  - `#40`：`dsh-agent-loop` split presentation assembly `presentation.sections = [completeSection, ...(transformed.sections || []).filter(...)]`，保留 `tools` 和 purge 段落。
+  - `#55`：DeepSeek 适配器 `const inHistory = model?.systemPromptUpdate === "in-history"` → `false`；pi-ai 适配器 `const updates = { systemPromptUpdate: "in-history" }` → `{}`（系统提示走首节点替换）。
+  - `#72`：`dsh-llm-deepseek` rc.4 变体保持 messages 的 system 字段更新逻辑。
+  - `#60`：`dsh-tool-registry-ptc/lib/index.js` 的 run_code 指引中和；新增 `dsh-tool-registry-ptc(-types)` 目标键。
+  - `#62`：新增 `dsh-tools/lib/shared-DQyaYz78.js` 编译 chunk 的审批失败分支变体（3 个 case/`exec.agent` 变体，`rejected` 仍 deny）。
+  - `#87/#88`：新增目标键 `system-prompt`（`dsh-system-prompt/lib/index.js`）；在 `assemble` 的 `renderedSections`（`session !== undefined` 分支）之后、`assertDistinctSections` 之前注入 `dsh-purge-hung` section。rc.4 的 `agent-loop` 装配调用改为 `assemble({ ...assembleContextFor(this, signal), modelSelection: selection, toolStep })`，`context.agent` 仍在。
+- **验证**：隔离副本（`.work/rc4-030/apply/node_modules/@deepseek-ai`，`DSH_SURFACE=desktop`、`DSH_HOME=.work/rc4-030/home`）上 `patchDrift()` + `applyPatches()` 两遍：首轮 applied 60 / already 8 / missing_file 16 / skipped 3，二次全 `already`；`drifted 0 / optionalDrift 0 / missing [83]`；47 个改动文件（37 个 `.js`）`node --check` 全过；`system-prompt` 两个标记各一次、`dsh-tools` shared chunk 3 处 purge 行。
+- **测试**：`test/patch-anchors.test.mjs` 追加 9 条 rc.4 真实源码行夹具用例（`#13`/`#14`/`#40`/`#55`×2/`#72`/`#60`/`#62`/`#87+#88`），`node --test test/patch-anchors.test.mjs` 41/41 通过。
+- **未做**：未安装 0.3.0-rc.4 桌面壳、未对真实宿主 apply、未重启、未 commit/push；本版只改插件源码、测试与文档。

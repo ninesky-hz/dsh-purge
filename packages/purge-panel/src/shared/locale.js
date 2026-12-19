@@ -398,6 +398,17 @@ export const zh = {
   "continue.ready": "继续（还可 {left} 次）",
   "continue.limit": "已达继续上限",
   "continue.fail": "继续失败: {error}",
+  "pluginsUpdate.check": "检查更新",
+  "pluginsUpdate.checking": "检查中…",
+  "pluginsUpdate.latest": "已是最新 {version}",
+  "pluginsUpdate.found": "发现新版本 {version}",
+  "pluginsUpdate.install": "更新到 {version}",
+  "pluginsUpdate.installing": "更新中…",
+  "pluginsUpdate.installed": "已安装 {version}，完整退出 DSH 后重开生效",
+  "pluginsUpdate.badge": "新版 {version}",
+  "pluginsUpdate.confirm":
+    "将先备份，再安装社区版 {version}；不会重新应用宿主补丁。安装后请从系统托盘完整退出 DSH 再打开。继续？",
+  "pluginsUpdate.fail": "更新失败：{error}",
 };
 
 export const en = {
@@ -812,4 +823,16 @@ export const en = {
   "continue.ready": "Continue ({left} left)",
   "continue.limit": "Continue limit reached",
   "continue.fail": "Continue failed: {error}",
+  "pluginsUpdate.check": "Check for updates",
+  "pluginsUpdate.checking": "Checking…",
+  "pluginsUpdate.latest": "Up to date ({version})",
+  "pluginsUpdate.found": "New version {version}",
+  "pluginsUpdate.install": "Update to {version}",
+  "pluginsUpdate.installing": "Updating…",
+  "pluginsUpdate.installed":
+    "Installed {version}; fully quit DSH and reopen to load it",
+  "pluginsUpdate.badge": "New {version}",
+  "pluginsUpdate.confirm":
+    "Back up first, then install community {version}; host patches are not reapplied. Fully quit DSH from the tray afterwards. Continue?",
+  "pluginsUpdate.fail": "Update failed: {error}",
 };

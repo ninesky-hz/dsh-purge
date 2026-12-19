@@ -1266,3 +1266,60 @@ body:not([data-ds-dark-theme]) .dshpp-auth-ops button.primary {
     max-height: calc(100dvh - 24px);
   }
 }
+
+/* 宿主插件管理详情页：本插件的更新入口。
+   详情页在 .dshpp-root 之外，先补一份设计令牌，按钮和 pill 才不会变成隐形元素。 */
+.dshpp-embed {
+  --dshpp-display:
+    "Songti SC", "Noto Serif SC", "Iowan Old Style", Palatino,
+    "Palatino Linotype", Georgia, serif;
+  --dshpp-sans:
+    "Yu Gothic UI", "Hiragino Sans GB", "Source Han Sans SC", system-ui,
+    sans-serif;
+  --dshpp-mono: "Cascadia Mono", "Sarasa Mono SC", ui-monospace, monospace;
+  --dshpp-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dshpp-bg: transparent;
+  --dshpp-paper: color-mix(
+    in srgb,
+    var(--dsw-alias-bg-layer-1, #f6f4ef) 74%,
+    transparent
+  );
+  --dshpp-ink: var(--dsw-alias-label-primary, #1a1916);
+  --dshpp-mute: color-mix(
+    in srgb,
+    var(--dsw-alias-label-primary, #1a1916) 74%,
+    var(--dsw-alias-label-secondary, #5c564c)
+  );
+  --dshpp-line: color-mix(
+    in srgb,
+    var(--dsw-alias-border-l1, #c8c2b6) 78%,
+    transparent
+  );
+  --dshpp-fill: color-mix(
+    in srgb,
+    var(--dsw-alias-brand-primary, #6d8f78) 14%,
+    transparent
+  );
+  --dshpp-accent: var(--dsw-alias-brand-primary, #3f6b52);
+  --dshpp-accent-soft: color-mix(
+    in srgb,
+    var(--dsw-alias-brand-primary, #6d8f78) 18%,
+    transparent
+  );
+  --dshpp-ok: #1f7a45;
+  --dshpp-warn: #8a5a12;
+  --dshpp-bad: #9a3434;
+  font-family: var(--dshpp-sans);
+}
+.dshpp-plugins-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dshpp-plugins-update .dshpp-notice {
+  font-size: 12px;
+}
+.dshpp-plugins-badge {
+  margin-left: 4px;
+}
