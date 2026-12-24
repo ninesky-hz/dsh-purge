@@ -209,6 +209,30 @@ test("0.2.2-rc.5 is a qualified host (1.7.21)", () => {
   }
 });
 
+test("0.3.0-rc.5 is a qualified host (1.7.23)", () => {
+  // 官方 Windows 安装包（win-x64/stable，312,752,944 B，sha512 与 nightly feed 一致）
+  // 解出 resources/app.asar（245,020,499 B）→ extractAsar 到 resources/app 后：
+  // patchDrift checked 82 / drifted 0 / optionalDrift 0 / missing 0；
+  // DSH_SURFACE=desktop 真打两遍：首轮桌面壳 4 条 #82/#83/#84/#91 全部 applied，
+  // 二轮全部 already；50 个改动文件（40 个 .js）node --check 全过。
+  assert.ok(QUALIFIED_HOST_VERSIONS.includes("0.3.0-rc.5"));
+  const f = setup();
+  try {
+    for (const pkg of ["dsh-agent-loop", "dsh-system-prompt"])
+      fs.writeFileSync(
+        path.join(f.aiBase, pkg, "package.json"),
+        JSON.stringify({ version: "0.3.0-rc.5" }),
+      );
+    const report = compatibility(f.aiBase);
+    assert.equal(report.host_version, "0.3.0-rc.5");
+    assert.equal(report.qualified, true);
+    assert.equal(report.level, "qualified");
+    assert.equal(report.patch_writes_allowed, true);
+  } finally {
+    f.close();
+  }
+});
+
 test("every qualified host is documented in AGENTS.md and resolves as qualified", () => {
   // 白名单是「逐条锚点在原始宿主源码上验证过」的承诺，不是「这台机器上跑通了」。
   // 这条用例把承诺变成可执行检查：每个条目都得在 AGENTS.md §9 的「已验证宿主」

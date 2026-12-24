@@ -1,3 +1,35 @@
+# 1.7.23
+
+把 **DSH Desktop 0.3.0-rc.5** 收进已验证宿主。1.7.22 只验了 0.3.0-rc.4 的 `@deepseek-ai` npm 包层；本版用官方 Windows 桌面产物的完整 `resources/app` 树，把包括桌面壳在内的 82 条补丁全部验过。
+
+## 怎么验的
+
+- 来源：官方更新 feed `https://download.deepseek.com/dsh-desk/feeds/win-x64/nightly.yml` 指向 `version: 0.3.0-rc.5`，安装包 `https://download.deepseek.com/dsh-desk/bin/win-x64/stable/deepseek-harness-0.3.0-rc.5-win-x64.exe`（312,752,944 B），sha512 与 feed 一致。
+- `7za` 抽出 `resources/app.asar`（245,020,499 B）→ `lib/extract-asar.js` 的 `extractAsar()` 解到 `<host>/resources/app`（21,463 条目），`dsh/package.json` 版本 `0.3.0-rc.5`；桌面壳入口解析到 `resources/app/lib/main.js`（package.main），`desktop-host` 解析到 `dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/index.js`。
+- 全程在隔离副本 `.work/rc5-045` 上做；没有安装、没有对真实宿主 apply、没有重启。
+
+## 结果
+
+- `patchDrift`（原始 rc.5 解包树）：`checked 82 / drifted 0 / optionalDrift 0 / missing 0`；chained 3：`#46←#45`、`#84←#83`、`#88←#87`。
+- 带 `DSH_SURFACE=desktop` 真打两遍：首轮桌面壳 `#82/#83/#84/#91` 全部 `applied`（`lib/main.js` 与 `dsh-desktop-host/lib/index.js`），其余已应用项 `already`；二轮全部 `already`（幂等）。
+- 50 个改动文件（40 个 `.js`）`node --check` 全部通过，含 `lib/main.js` 与 `dsh-desktop-host/lib/index.js`。
+- `bin/community.js diagnose --json`：`host_version 0.3.0-rc.5`、`prompt_version 0.3.0-rc.5`、`checked 82`、`drifted 0`、`optionalDrift 0`、`missing 0`；白名单更新前为 `unverified`，更新后 `qualified`。
+
+## 本版改动
+
+- `lib/community.js` 的 `QUALIFIED_HOST_VERSIONS` 增加 `0.3.0-rc.5`。
+- `test/community.test.mjs` 新增 `0.3.0-rc.5 is a qualified host (1.7.23)` 用例。
+- 补丁表 82 条不增不删、锚点不变（1.7.22 的 9 条 rc.4 变体已覆盖 rc.5）。
+- 版本号与文档同步到 1.7.23（README / README.zh-CN / docs/README.en / AGENTS / release-notes）。
+
+## 说明
+
+- `0.3.0-rc.4` 仍只在 npm 包层验过，桌面壳未实测，未加入白名单。
+- `0.4.0-alpha.1` 是 alpha 通道，未验。
+- 仍需「应用」+ 完整退出重开才加载补丁；desktop shell 退出视为信号 kill 与 code=0 正常退出均由 #83/#84 静默处理。
+
+---
+
 # 1.7.22
 
 适配 DSH 0.3.0-rc.4 的 `@deepseek-ai` 包层（官方 npm 包，不是桌面 exe）。82 条补丁不增不删，补齐新变体后副本上真打两遍。
