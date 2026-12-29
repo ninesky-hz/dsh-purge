@@ -1,3 +1,25 @@
+# 1.7.25
+
+适配 **DSH Desktop 0.4.0-rc.2**。这是 rc.1 之后的增量修订版，没有新增或改写本插件的补丁目标、预设行或运行时协议；本版更新已验证宿主白名单、面板构建、测试与发行文档。
+
+- **上游相关变化**：
+  - **POSIX 新文本文件默认权限**：`write`、`apply_patch` 新增文件及插件 `ctx.fs.writeText` 的新文本文件请求 `0644`，仍受进程 umask 限制（`022` → `rw-r--r--`，`077` → `rw-------`）；替换已有文件保留其原权限位，`writeBytes` 新建文件仍为 `0600`，Windows 路径不变。暂存仍使用私有权限，发布到目标路径前才恢复最终权限位。敏感内容可由用户启动前设 `umask 077` 或使用私有目录；不要在插件里擅自改宿主或其他用户的权限。本插件不调用宿主 `ctx.fs.writeText` / `writeBytes`；自有 `lib/atomic-files.js` 对已有文件保留权限位（#20），未指定 mode 的新文件本来就按 Node/OS 默认值与 umask 创建。没有需要中和的新审批或沙箱锚点，不新增补丁。
+  - **桌面布局修正**：标题栏 leading clearance 只作用于标题行，不再传入正文和标题控件；右侧栏占位只给外层分栏，全屏避让与左右栏留白按各自表面计算；Windows 右栏宽度变量只作用于右栏外层，Desktop 菜单宿主变量与根节点 `data-windows-sidebar-collapsed` 修正晚挂载菜单定位；macOS 交通灯预留不再泄漏到正文或其他控件；右栏分栏/收起动画改为整面板宽度平移，保留分隔条与单栏布局。Purge 面板使用宿主公开的 `slots`、`locale`、`sessions`、`conversation`、`uiWorkspace` 服务，不覆盖这些原生视图。
+  - **回合尾部分支按钮**：已完成回复的 footer 不再因后面还有隐藏的后续节点而误禁用「分支」；只有回合被中断（`reason.kind === "interrupted"`）或缺少收尾回复时才不可用，达到 token 上限的提示区也保留操作按钮。本插件不替换该视图。
+  - 所有 `@deepseek-ai/*` 包只升版本号；桌面构建标识由 `ffc697b` 变为 `327753d`。其余差异是说明文档和构建元数据，不涉及本插件补丁锚点。
+- **白名单**：`lib/community.js` 的 `QUALIFIED_HOST_VERSIONS` 增加 `0.4.0-rc.2`，面板与 CLI 不再标「未验证版本」。
+- **测试**：`test/community.test.mjs` 增加 `0.4.0-rc.2 is a qualified host (1.7.25)`，断言宿主版本识别、qualified、level 与补丁写入许可，并在测试注释保留 rc.2 原始源码核对与应用证据。
+- **面板与文档**：重建 `client.js`（运行时上报 1.7.25）；`package.json`、`README.md`、`README.zh-CN.md`、`docs/README.en.md`、`AGENTS.md`、`docs/INSTALLATION.md`、`docs/MAINTENANCE.md`、`release-notes.md` 与本文件同步到 1.7.25。补丁表、运行时钩子与预设模板未改。
+- **验证**：
+  - 样本是 nightly feed 列出的官方 Windows x64 安装包 `deepseek-harness-0.4.0-rc.2-win-x64.exe`（feed 大小 313,306,880 B，与本地归档大小一致），解包后对完整 `resources/app` 原始树核对。`patchDrift`：`checked 82 / drifted 0 / optionalDrift 0 / missing 0`，不需要 rc.2 专用变体。
+  - 隔离副本 `.work/rc0402/apply-desktop` 设置 `DSH_SURFACE=desktop` 与独立 `DSH_HOME` 真打两遍。首轮 `applied 63 / already 9 / missing_file 7 / skipped 3`，二轮已应用项全部 `already`；桌面壳 `#82/#83/#84/#91` 与换包 `#45/#46` 均落地。`missing_file` 7 条是隔离 home 没有第三方插件目标（#28/#30/#31/#64/#65/#71）或没有用户预设（#76）；`skipped` 3 条是 #56/#77/#80。均不是锚点漂移，也没有写入真实宿主。
+  - 与原始树比对共 53 个文件发生变化（含 `resources/app/lib/main.js` 与 `dsh-desktop-host`），其中 43 个 `.js` 全部 `node --check` 通过，0 语法失败。
+  - `community + host-040 + preset-compat + patch-anchors + presets`：100 项，通过 99，跳过 1，失败 0。全量 `npm test`：486 项，通过 457，失败 7，跳过 22。7 条失败与 1.7.24 记录的基线一致：Windows PowerShell 真实 handoff 4 条、更新下载摘要/回退 2 条、更新代理 CONNECT TLS 1 条（`ERR_TLS_CERT_ALTNAME_INVALID`），并非本版引入；本版新增的 1 条社区白名单用例通过。
+  - **边界**：没有把 1.7.25 安装到本机真实 DSH，也没有执行真实宿主 apply、重启、完整 UI 或真实模型验收。额外尝试用 rc.2 原始宿主跑可选 `test/steering-runtime.test.mjs` 时，其旧夹具预期多行缩进的 `async steerQueue(`，而 rc.2 的 `dsh-client-ui-conversation/lib/client.js` 是紧凑打包的 `...}async steerQueue(`，夹具定位失败；这不是 #90 补丁或插件运行时回归。rc.2 隔离副本中 #90 已为 `already(2)`，相关插话单元测试在全量套件中通过。
+- **升级**：新版包不会自动改权限、应用补丁或重启。安装后仍需在面板点「应用」，再完整退出并手动打开 DSH；磁盘写入不代表当前进程已加载。
+
+---
+
 # 1.7.24
 
 适配 **DSH Desktop 0.4.0-rc.1**。宿主把模型请求恢复点从 `agent/request-error` 换成了 `agent/request-finish`，并移除了 workflow / Ralph 工具；本插件同步适配运行时钩子、预设模板与补丁文本。

@@ -255,6 +255,30 @@ test("0.4.0-rc.1 is a qualified host (1.7.24)", () => {
   }
 });
 
+test("0.4.0-rc.2 is a qualified host (1.7.25)", () => {
+  // 0.4.0-rc.2 原始解包树（windows x64）：@deepseek-ai/* 全部 0.4.0-rc.2。
+  // 相对 rc.1 改动的是插件市场类型/前后端、新文本默认权限和消息附件限制；
+  // 本插件 82 条补丁的目标源码未变。原始树逐条漂移 0；隔离 DSH_SURFACE=desktop
+  // 真打两遍，首轮 63 applied / 9 already / 7 missing_file / 3 skipped，
+  // 次轮 72 already / 7 missing_file / 3 skipped；43 个改动 .js 全部通过 node --check。
+  assert.ok(QUALIFIED_HOST_VERSIONS.includes("0.4.0-rc.2"));
+  const f = setup();
+  try {
+    for (const pkg of ["dsh-agent-loop", "dsh-system-prompt"])
+      fs.writeFileSync(
+        path.join(f.aiBase, pkg, "package.json"),
+        JSON.stringify({ version: "0.4.0-rc.2" }),
+      );
+    const report = compatibility(f.aiBase);
+    assert.equal(report.host_version, "0.4.0-rc.2");
+    assert.equal(report.qualified, true);
+    assert.equal(report.level, "qualified");
+    assert.equal(report.patch_writes_allowed, true);
+  } finally {
+    f.close();
+  }
+});
+
 test("every qualified host is documented in AGENTS.md and resolves as qualified", () => {
   // 白名单是「逐条锚点在原始宿主源码上验证过」的承诺，不是「这台机器上跑通了」。
   // 这条用例把承诺变成可执行检查：每个条目都得在 AGENTS.md §9 的「已验证宿主」

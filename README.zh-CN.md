@@ -6,9 +6,11 @@
 
 给 DeepSeek Harness 的自托管控件（俗称「破甲」插件）· 82 条宿主补丁 · 26 层状态自检 · 左侧栏整页设置
 
-[![Release](https://img.shields.io/badge/release-1.7.24-blue)](https://gitee.com/n-sky/dsh-purge/releases)
+[![Release](https://img.shields.io/badge/release-1.7.25-blue)](https://gitee.com/n-sky/dsh-purge/releases)
 
-当前版本 **1.7.24** · 适配 **DSH Desktop 0.4.0-rc.1**（0.3.0-rc.5 / 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.1-rc.5 同样通过） · [English](docs/README.en.md)
+当前版本 **1.7.25** · 适配 **DSH Desktop 0.4.0-rc.2**（0.4.0-rc.1 / 0.3.0-rc.5 / 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.1-rc.5 同样通过） · [English](docs/README.en.md)
+
+1.7.25 适配 DSH Desktop 0.4.0-rc.2：这是 rc.1 之后的增量修订版，没有新增宿主补丁锚点或运行时协议变化，本插件 82 条补丁逐条对照原始 rc.2 解包树 **0 漂移**；隔离副本带 `DSH_SURFACE=desktop` 真打两遍，首轮 applied 63 / already 9 / skipped 3 / missing_file 7，二轮已应用项全部 `already`，53 个改动文件（43 个 `.js`）`node --check` 全过。rc.2 把 POSIX 上新文本文件的默认权限从 `0600` 调成请求 `0644`（受 umask 限制，替换保留原权限位，`writeBytes` 新文件仍为 `0600`）；本插件不调用宿主 `ctx.fs.writeText`，自有原子写入保留已有文件权限位，无需新增补丁。rc.2 同步修正了 Windows/macOS 标题栏与两侧栏的留白、圆角、分栏收起动画，以及已完成回合被后续隐藏事件误禁用「分支」按钮的问题；均未触碰本插件目标，面板继续走宿主公开 slot。`0.4.0-rc.2` 已进白名单。装完仍要「应用」+ 完整退出重开。[发行说明](docs/releases/1.7.25.md)
 
 1.7.24 适配 DSH Desktop 0.4.0-rc.1：宿主把模型请求的恢复点从 `agent/request-error` 搬到 waterfall `agent/request-finish`，本插件的自动重试同时挂新事件（官方 `dsh-llm-retry` 已决定重试时原样放行、不重复计费）；0.4.0 移除 workflow / Ralph 工具后，`unrestricted` 与红队预设模板不再声明这些行，用户旧副本由自愈逻辑就地摘掉死行而不整份覆盖；`#60` 补齐了上游新写的沙箱提权说明（程序级审批文案 + PTC 嵌套工具提示）。隔离副本上带 `DSH_SURFACE=desktop` 真打两遍：首轮 applied 63 / already 9 / skipped 3 / missing_file 7，二轮已应用项全部 `already`；桌面壳 `#82/#83/#84/#91` 与换包 `#45/#46` 全部落地，53 个改动文件（43 个 `.js`，含 `lib/main.js` 与 `dsh-desktop-host`）`node --check` 全过；`drifted 0 / optionalDrift 0 / missing 0`。7 条 `missing_file` 是隔离 home 未装的第三方插件目标（#28/#30/#31/#64/#65/#71）与隔离 home 无用户预设的 #76，3 条 `skipped` 是 #56/#77/#80，均非漂移。`0.4.0-rc.1` 已进白名单。装完仍要「应用」+ 完整退出重开。[发行说明](docs/releases/1.7.24.md)
 
@@ -170,8 +172,8 @@ powershell -ExecutionPolicy Bypass -File $env:TEMP\purge-install.ps1
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-community` 1.7.24 |
-| 已验证宿主 | DSH Desktop 0.4.0-rc.1 / 0.3.0-rc.5 / 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| 插件 | `dsh-purge-community` 1.7.25 |
+| 已验证宿主 | DSH Desktop 0.4.0-rc.2 / 0.4.0-rc.1 / 0.3.0-rc.5 / 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 其它宿主 | 允许安装，自检会标「未验证」；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可） |
 

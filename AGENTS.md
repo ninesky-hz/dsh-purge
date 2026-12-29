@@ -1,7 +1,7 @@
 # AGENTS.md — 给 AI agent 的 Purge 使用说明书
 
 > 这份文件是写给**在 DSH 里干活的 agent** 的，不是营销文档。
-> 当前版本：**1.7.24** · 适配 DSH Desktop **0.4.0-rc.1**（0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 与 0.2.1-rc.5 同样通过）
+> 当前版本：**1.7.25** · 适配 DSH Desktop **0.4.0-rc.2**（0.4.0-rc.1 / 0.3.0-rc.5 / 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 与 0.2.1-rc.5 同样通过）
 > 版本号由 `npm run check:docs` 与 `package.json` 校验，发版必须同步。
 
 ---
@@ -132,8 +132,8 @@ purge-community probe new
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-community` 1.7.24 |
-| 已验证宿主 | DSH Desktop 0.4.0-rc.1 / 0.3.0-rc.5 / 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
+| 插件 | `dsh-purge-community` 1.7.25 |
+| 已验证宿主 | DSH Desktop 0.4.0-rc.2 / 0.4.0-rc.1 / 0.3.0-rc.5 / 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 其它宿主 | 允许应用，但 `selfcheck` 会标"未验证"；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可） |
 
@@ -612,3 +612,13 @@ Windows Electron 的递归删除可能进入 Junction。清理使用 `removeTree
 - **实测**：0.4.0-rc.1 完整 `resources/app` 树复制到 `.work/rc0401/apply-desktop`，带 `DSH_SURFACE=desktop`、`DSH_HOME=.work/rc0401/home` 真打两遍。首轮 `applied 63 / already 9 / missing_file 7 / skipped 3`，二轮 `already 72 / missing_file 7 / skipped 3`；桌面壳 `#82/#83/#84/#91`、换包 `#45/#46` 均 applied/already；`patchDrift` 后 `checked 82 / drifted 0 / optionalDrift 0 / missing 0`；对比原始树 53 个改动文件（43 个 `.js`，含 `resources/app/lib/main.js`、`dsh-desktop-host/lib/index.js`）`node --check` 0 失败。`missing_file` 7 = 隔离 home 无第三方插件目标的 #28/#30/#31/#64/#65/#71 与无用户预设的 #76；`skipped` 3 = #56/#77/#80。注意：之前只用 `opts.surface='desktop'` 跑、没设环境 `DSH_SURFACE=desktop` 的那次把桌面壳层记成 `na`（`patchAppliesHere` 读 `detectSurface()`），不要引用那组 58/8/4/6/6 数字。
 - **测试**：新建 `test/host-040.test.mjs` 并在 `package.json` 的 `test` 脚本登记；`test/patch-anchors.test.mjs` 追加 0.4.0 `#60` 两条真实源码夹具；`test/preset-compat.test.mjs` 补 workflow 行迁移/剪枝断言；`test/presets.test.mjs`、`test/community.test.mjs` 随模板/白名单更新；`test/bypass-contract.test.mjs` 的 `#60` 指纹由 `9e13ac2da676e434` 更新为 `16fbf37d2a8c8c5d`（0.4.0 变体改了文案，语义未变）。`host-040 + preset-compat + patch-anchors + presets` 61/61 通过。全量 `npm test`：测试 485，通过 456，失败 7；7 条均已在基线 `HEAD`（4ecd74e，1.7.23）的临时工作树复现（update-download 2 条、update-proxy-runtime 1 条 `ERR_TLS_CERT_ALTNAME_INVALID`、Windows PowerShell handoff 4 条执行策略/环境失败），非本版引入。`npm run build:client` 重建后 `check:client` PASS，`check:docs` 通过（1.7.24）。
 - **未做**：未安装 0.4.0-rc.1、未对真实宿主 apply、未重启、未 commit/push；也未对老宿主重跑桌面壳实测（老变体未改动，锚点断言仍通过）。
+
+## 1.7.25：适配 DSH Desktop 0.4.0-rc.2
+
+- **范围**：rc.2 是 rc.1 的增量修订，`@deepseek-ai/*` manifests 只有版本变化，桌面构建标识 `ffc697b` → `327753d`；没有新增或改写本插件的补丁锚点、预设行或运行时协议。本版只改白名单、测试、面板构建和文档，不改补丁表/运行时钩子/预设模板。rc.2 官方 Windows x64 包为 `deepseek-harness-0.4.0-rc.2-win-x64.exe`（nightly feed 列 313,306,880 B，本地归档大小一致）。
+- **权限改进（上游通用文件操作）**：`dsh-util-file-operations/lib/index.js`（及 `dsh-exec-host/lib/daemon.js` 内嵌副本）在 POSIX 上为新建/替换的文本文件请求最终权限 `0644`（十进制 420），仍受 umask 约束；写入时暂存先用 `0600`，发布前恢复最终位。只对文本新文件生效（`write` / `apply_patch` 新增 / `ctx.fs.writeText`），`writeBytes` 新文件仍 `0600`，替换保留已有文件权限位，Windows 路径不变。敏感内容应让用户自行 `umask 077` 或使用私有目录，不由插件改宿主/其他用户权限。Purge 不调用宿主 `ctx.fs.writeText`/`writeBytes`，自己的 `lib/atomic-files.js` 保留已有文件权限（#20），新文件默认沿用 Node/OS + umask；没有需要新增的补丁。
+- **桌面 UI/前端修正**：layout 的 leading clearance 只作用于标题行，两侧栏/底部/浮层清零，不再传进正文和标题控件；右栏宽度变量只给外层，Windows 桌面菜单变量和根节点 `data-windows-sidebar-collapsed` 修正晚挂载定位；macOS 交通灯预留不影响其他控件；右栏分栏/收起动画按整面板宽度平移并保留分隔条。conversation 的 `TurnTailNodeView` 移除 `hasLaterChatNode` 跳过 footer 的限制，已完成回复不会被隐藏的后续 tool call/result、retry 或 error 节点误禁分支，只有 `reason.kind === "interrupted"` 或缺 closing reply 时不可用，截断提示区也保留 actions。Purge 面板走公开 `slots`/`slots` services，不替换这些视图，无需改 UI。
+- **实现**：`lib/community.js` 的 `QUALIFIED_HOST_VERSIONS` 增加 `0.4.0-rc.2`。`test/community.test.mjs` 增加 `0.4.0-rc.2 is a qualified host (1.7.25)`，检查 `host_version`/`qualified`/`level`/`patch_writes_allowed`。`package.json` 与文档升到 1.7.25；`npm run build:client` 重建 `client.js`（694,871 bytes，version marker 1.7.25）；README.md 与 README.zh-CN.md 内容一致，docs/README.en.md、docs/INSTALLATION.md、docs/MAINTENANCE.md、release-notes.md 与 docs/releases/1.7.25.md 同步。`npm run check:docs` 通过，`npm run check:client` PASS。
+- **真实 rc.2 原始树验收**：对 `.work/rc0402/host/resources/app` 的 rc.2 源码运行 `patchDrift`：`checked 82 / drifted 0 / optionalDrift 0 / missing 0`。原始树复制到 `.work/rc0402/apply-desktop`，带独立 `DSH_HOME` 与 `DSH_SURFACE=desktop` 真打两遍：首轮 `applied 63 / already 9 / missing_file 7 / skipped 3`，二轮可应用项全 `already`；桌面壳 `#82/#83/#84/#91` 与换包 `#45/#46` 均 applied/already。7 条 `missing_file` = 隔离 home 无第三方插件目标的 #28/#30/#31/#64/#65/#71 与无用户预设的 #76；3 条 `skipped` = #56/#77/#80，不是漂移。与原始树比较 53 个改动文件（含 `resources/app/lib/main.js`、`dsh-desktop-host/lib/index.js`），其中 43 个 `.js` 全部 `node --check` 通过，0 失败。均只在隔离副本，未写真实宿主。
+- **测试**：`community + host-040 + preset-compat + patch-anchors + presets`：100 项，99 通过，1 跳过，0 失败。全量 `npm test --silent`：486 项，457 通过，7 失败，22 跳过；7 失败与 HEAD 的 1.7.24 基线同类同名（Windows PowerShell 真实 handoff 4、update-download 摘要/回退 2、update-proxy-runtime CONNECT `ERR_TLS_CERT_ALTNAME_INVALID` 1），非本版引入；新增社区用例通过。可选 `test/steering-runtime.test.mjs` 指向 rc.2 原始宿主时因旧夹具预期 `\t\t\tasync steerQueue(` 多行缩进、rc.2 `dsh-client-ui-conversation/lib/client.js` 实际为紧凑 `...}async steerQueue(` 而定位失败；不是 #90 或插件运行时回归（rc.2 上 #90 already(2)，插话单元测试在全量中通过），不要记作这项额外验收通过，也不为此改补丁。
+- **边界**：未安装 1.7.25 到真实 DSH、未对真实宿主 apply、未重启、未做完整 UI/真实模型验收；未 commit/push/publish。升级后仍需用户手动「应用」+ 完整退出重开，安装器不应自动重启或改提示词/权限。

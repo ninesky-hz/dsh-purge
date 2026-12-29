@@ -6,9 +6,11 @@
 
 A self-hosted add-on for DeepSeek Harness (known in the community as a 破甲 / "jailbreak" plugin) · 82 host patches · 26 status layers
 
-[![Release](https://img.shields.io/badge/release-1.7.24-blue)](https://gitee.com/n-sky/dsh-purge/releases)
+[![Release](https://img.shields.io/badge/release-1.7.25-blue)](https://gitee.com/n-sky/dsh-purge/releases)
 
-Current version 1.7.24 · targets **DSH Desktop 0.4.0-rc.1** (0.3.0-rc.5 / 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 and 0.2.1-rc.5 also pass)
+Current version 1.7.25 · targets **DSH Desktop 0.4.0-rc.2** (0.4.0-rc.1 / 0.3.0-rc.5 / 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 and 0.2.1-rc.5 also pass)
+
+1.7.25 qualifies DSH Desktop 0.4.0-rc.2. All 82 patches were checked against the original rc.2 tree with zero drift; an isolated desktop-surface apply was idempotent, and all 43 changed JavaScript files passed `node --check`. rc.2 requests mode `0644` for new POSIX text files (still subject to umask) while preserving existing modes on replacement; Purge uses its own atomic writer, which already preserves existing permissions, and does not call the host's `ctx.fs.writeText`. No new patch variants or runtime hooks were needed.
 
 Bundled knowledge library: 101 pentest skills in `skills/hackskills` — see [Bundled knowledge library](HACKSKILLS.md).
 
@@ -72,7 +74,7 @@ Two separate preferences (check / install), default check-only every six hours. 
 
 ## Compatibility
 
-Plugin `dsh-purge-community` 1.7.24 · verified on DSH Desktop 0.4.0-rc.1 / 0.3.0-rc.5 / 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
+Plugin `dsh-purge-community` 1.7.25 · verified on DSH Desktop 0.4.0-rc.2 / 0.4.0-rc.1 / 0.3.0-rc.5 / 0.2.2-rc.5 / 0.2.2-rc.3 / 0.2.2-rc.2 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
 
 ## Troubleshooting
 
