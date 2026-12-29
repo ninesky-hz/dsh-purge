@@ -36,7 +36,7 @@ const GATE_FINGERPRINTS = {
   35: "47c06344338cdc05",
   36: "fd8e27dd7b1b21b3",
   59: "fc2fc00d258210b1",
-  60: "9e13ac2da676e434",
+  60: "16fbf37d2a8c8c5d",
   61: "c17dcb85eded7e36",
   63: "b92dd05efb4ba817",
   66: "a97a223234457fee",

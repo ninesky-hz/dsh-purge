@@ -1,3 +1,15 @@
+# 1.7.24
+
+适配 **DSH Desktop 0.4.0-rc.1**。宿主把模型请求恢复点从 `agent/request-error` 换成了 `agent/request-finish`，并移除了 workflow / Ralph 工具；本插件同步适配运行时钩子、预设模板与补丁文本。
+
+- **自动重试（lib/continue-retry.js）**：同时挂 `agent/request-finish` waterfall。官方 `dsh-llm-retry` 已给出 `{ kind: "retry" }` 时原样放行，不重复计费、不耗 `retryMax`；只在下游放行且属于瞬时失败时由我们重试；正常结束、取消、`ABORTED`、永久错误、旧式无 `reason` 载荷、`autoRetry=false` 一律透传。老事件 `agent/request-error` 保留给 0.2.x/0.3.x。
+- **预设自愈（lib/redteam/index.js）**：`pruneRemovedHostRows()` 就地移除 `dsh-workflow-ptc` / `dsh-tool-workflow` / `dsh-tool-ralph` / `dsh-workflow-worker-thread` 行与 `isolate.workflowEngine: true`，不再靠整份覆盖修复；用户人设、其它行原样保留。`unrestricted` 与红队模板同步删除这些声明。
+- **#60**：新增 0.4.0 变体中和 `dsh-sandbox` 的程序级提权审批文案、`dsh-tool-registry-ptc` 的 `escalationGuidance` 嵌套工具提示，并补 marker。
+- **白名单**：`QUALIFIED_HOST_VERSIONS` 增加 `0.4.0-rc.1`。
+- **验证**：0.4.0-rc.1 解包树隔离副本 + `DSH_SURFACE=desktop` 真打两遍：首轮 applied 63 / already 9 / missing_file 7 / skipped 3，二轮已应用项全 `already`；53 个改动文件（43 `.js`）`node --check` 0 失败；`drifted 0 / optionalDrift 0 / missing 0`。7 条 `missing_file` 为隔离 home 缺第三方插件目标（#28/#30/#31/#64/#65/#71）与用户预设（#76），3 条 `skipped` 为 #56/#77/#80。
+- 回归：`test/host-040.test.mjs`（新）、`test/patch-anchors.test.mjs`、`test/preset-compat.test.mjs`、`test/community.test.mjs` 已更新；版本文档同步到 1.7.24（README / README.zh-CN / docs/README.en / AGENTS / release-notes / docs/releases/1.7.24.md）。
+- 仍需「应用」+ 完整退出重开才加载补丁。`remoteDenialGuidance()` 未纳入 #60。
+
 # 1.7.23
 
 把 **DSH Desktop 0.3.0-rc.5** 收进已验证宿主。1.7.22 只验了 0.3.0-rc.4 的 `@deepseek-ai` npm 包层；本版用官方 Windows 桌面产物的完整 `resources/app` 树，把包括桌面壳在内的 82 条补丁全部验过。
